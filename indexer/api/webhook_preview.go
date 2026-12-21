@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"time"
 
-	"trusttrove/indexer/webhooks"
+
 )
 
 // HandleGetWebhookEventTypePreview returns sample payloads for each supported
@@ -20,7 +20,18 @@ func (h *APIHandler) HandleGetWebhookEventTypePreview(w http.ResponseWriter, r *
 		"signature": "sha256=d34db33f55555555555555555555555555555555555555555555555555555555",
 	}
 
-	types := webhooks.AllEventTypes()
+	types := []string{
+		"invoice.created",
+		"invoice.funded",
+		"invoice.repaid",
+		"invoice.defaulted",
+		"invoice.listed",
+		"invoice.shipped",
+		"invoice.confirmed",
+		"pool.deposit",
+		"pool.withdrawal",
+		"pool.yield_distributed",
+	}
 	previews := make([]map[string]interface{}, 0, len(types))
 
 	for _, evt := range types {
@@ -28,27 +39,34 @@ func (h *APIHandler) HandleGetWebhookEventTypePreview(w http.ResponseWriter, r *
 		var contractID = "CABGWVIZFF62FG67ZGFEP67NEEY4WYTMFURDMFTKKNRDAFPKPOJDTN4C"
 
 		switch evt {
-		case webhooks.EventInvoiceCreated,
-			webhooks.EventInvoiceFunded,
-			webhooks.EventInvoiceRepaid,
-			webhooks.EventInvoiceDefaulted,
-			webhooks.EventInvoiceListed,
-			webhooks.EventInvoiceShipped,
-			webhooks.EventInvoiceConfirmed:
-			raw, _ := json.Marshal(webhooks.InvoiceEventData{
+		case "invoice.created", "invoice.funded", "invoice.repaid", "invoice.defaulted", "invoice.listed", "invoice.shipped", "invoice.confirmed":
+			raw, _ := json.Marshal(struct {
+				InvoiceID   string `json:"invoice_id"`
+				Issuer      string `json:"issuer"`
+				Buyer       string `json:"buyer"`
+				FaceValue   string `json:"face_value"`
+				DiscountBps int    `json:"discount_bps"`
+				DueDate     int64  `json:"due_date"`
+				Status      string `json:"status"`
+			}{
 				InvoiceID:   "INV_PREVIEW_001",
 				Issuer:      "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
 				Buyer:       "GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN",
 				FaceValue:   "1000000000",
 				DiscountBps: 200,
 				DueDate:     1735689600,
-				Status:      string(evt),
+				Status:      evt,
 			})
 			data = raw
-		case webhooks.EventPoolDeposit,
-			webhooks.EventPoolWithdrawal,
-			webhooks.EventPoolYieldDistributed:
-			raw, _ := json.Marshal(webhooks.PoolEventData{
+		case "pool.deposit", "pool.withdrawal", "pool.yield_distributed":
+			raw, _ := json.Marshal(struct {
+				Account     string `json:"account"`
+				Amount      string `json:"amount"`
+				Shares      string `json:"shares"`
+				NewBalance  string `json:"new_balance"`
+				YieldAmount string `json:"yield_amount"`
+				TotalShares string `json:"total_shares"`
+			}{
 				Account:     "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
 				Amount:      "5000000000",
 				Shares:      "5000000000",
@@ -59,8 +77,16 @@ func (h *APIHandler) HandleGetWebhookEventTypePreview(w http.ResponseWriter, r *
 			data = raw
 		}
 
-		envelope := webhooks.WebhookEnvelope{
-			SchemaVersion: webhooks.SchemaVersion,
+		envelope := struct {
+			SchemaVersion string          `json:"schema_version"`
+			EventType     string          `json:"event_type"`
+			EventID       string          `json:"event_id"`
+			OccurredAt    time.Time       `json:"occurred_at"`
+			Ledger        uint32          `json:"ledger"`
+			ContractID    string          `json:"contract_id"`
+			Data          json.RawMessage `json:"data"`
+		}{
+			SchemaVersion: "1.0",
 			EventType:     evt,
 			EventID:       "evt_preview_123",
 			OccurredAt:    timeStamp,

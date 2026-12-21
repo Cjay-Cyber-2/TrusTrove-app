@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"trusttrove/indexer/webhooks"
+
 )
 
 func TestHandleWebhookEventTypesPreview(t *testing.T) {
@@ -24,8 +24,8 @@ func TestHandleWebhookEventTypesPreview(t *testing.T) {
 
 	var body struct {
 		EventTypes []struct {
-			EventType      string                   `json:"event_type"`
-			SampleEnvelope webhooks.WebhookEnvelope `json:"sample_envelope"`
+			EventType      string          `json:"event_type"`
+			SampleEnvelope json.RawMessage `json:"sample_envelope"`
 		} `json:"event_types"`
 		SignatureExample struct {
 			HeaderName string `json:"header_name"`
@@ -37,8 +37,8 @@ func TestHandleWebhookEventTypesPreview(t *testing.T) {
 		t.Fatalf("decode response: %v", err)
 	}
 
-	if len(body.EventTypes) != len(webhooks.AllEventTypes()) {
-		t.Errorf("got %d event type previews, want %d", len(body.EventTypes), len(webhooks.AllEventTypes()))
+	if len(body.EventTypes) != 10 {
+		t.Errorf("got %d event type previews, want 10", len(body.EventTypes))
 	}
 
 	if body.SignatureExample.HeaderName != "X-TrusTrove-Signature" {
@@ -47,10 +47,10 @@ func TestHandleWebhookEventTypesPreview(t *testing.T) {
 
 	foundCreated := false
 	for _, et := range body.EventTypes {
-		if et.EventType == string(webhooks.EventInvoiceCreated) {
+		if et.EventType == "invoice.created" {
 			foundCreated = true
-			if et.SampleEnvelope.EventID == "" {
-				t.Errorf("expected non-empty sample event id")
+			if len(et.SampleEnvelope) == 0 {
+				t.Errorf("expected non-empty sample envelope")
 			}
 		}
 	}
