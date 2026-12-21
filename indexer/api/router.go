@@ -464,6 +464,10 @@ func NewRouter(h *APIHandler) (*chi.Mux, func()) {
 		r.Get("/pool/position/{address}", h.HandleGetLPPosition)
 		r.Get("/pool/exposure/by-buyer", h.HandleGetPoolExposureByBuyer)
 		r.Get("/pool/maturity-ladder", h.HandleGetPoolMaturityLadder)
+		// Public webhook event types preview endpoint
+		// Scope: read endpoint returning sample payloads for supported public event types
+		// Acceptance criteria: no live user data, includes signature fields.
+		r.Get("/webhooks/event-types/preview", h.HandleGetWebhookEventTypePreview)
 		r.Get("/lp/{address}/cash-flow", h.HandleGetLPCashFlow)
 	})
 
