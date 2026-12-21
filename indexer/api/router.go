@@ -474,26 +474,25 @@ func NewRouter(h *APIHandler) (*chi.Mux, func()) {
 	// Protected routes (rate limited)
 	r.Group(func(r chi.Router) {
 		r.Use(AuthMiddleware(h.cfg.JWTSecret))
-		r.Use(func(next http.Handler) http.Handler {
-			return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-				if addr, ok := GetUserAddress(req.Context()); ok {
-					req = req.WithContext(indexermiddleware.WithClientAddress(req.Context(), addr))
-				}
-				next.ServeHTTP(w, req)
-			})
-		})
 		r.Use(RateLimitMiddleware(rl))
-		r.With(indexermiddleware.InvoiceRateLimitMiddleware(invoiceLimiter)).Post("/invoices", h.HandleCreateInvoice)
+		r.Post("/invoices", func(w http.ResponseWriter, r *http.Request) {
+			h.HandleCreateInvoice(w, r.WithContext(invoiceLimiter(r.Context(), getClientKey(r))))
+		})
+		r.Patch("/invoices/{id}/status", h.HandleUpdateInvoiceStatus)
 		r.Get("/invoices/export", h.HandleExportInvoices)
-		r.Patch("/invoices/{id}/status", h.HandlePatchInvoiceStatus)
-
-		// Webhooks
 		r.Post("/webhooks", h.HandleCreateWebhook)
-		r.Get("/webhooks", h.HandleGetWebhooks)
-		r.Get("/webhooks/{id}/deliveries", h.HandleGetWebhookDeliveries)
-		r.Post("/webhooks/{id}/rotate-secret", h.HandleRotateWebhookSecret)
+		r.Get("/webhooks", h.HandleListWebhooks)
 		r.Delete("/webhooks/{id}", h.HandleDeleteWebhook)
+		r.Post("/webhooks/{id}/rotate-secret", h.HandleRotateWebhookSecret)
+		r.Get("/webhooks/{id}/deliveries", h.HandleListWebhookDeliveries)
+		r.Post("/webhooks/{id}/pause", h.HandlePauseWebhook)
+		r.Post("/webhooks/{id}/resume", h.HandleResumeWebhook)
 	})
+
+	return r, func() {
+		rl.Stop()
+		invoiceLimiter.Stop()
+	}
 
 	return r, func() {
 		rl.Stop()
