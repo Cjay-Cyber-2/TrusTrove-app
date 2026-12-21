@@ -467,7 +467,7 @@ func NewRouter(h *APIHandler) (*chi.Mux, func()) {
 		// Public webhook event types preview endpoint
 		// Scope: read endpoint returning sample payloads for supported public event types
 		// Acceptance criteria: no live user data, includes signature fields.
-		r.Get("/webhooks/event-types/preview", h.HandleGetWebhookEventTypePreview)
+		r.Get("/webhooks/event-types", h.HandleGetWebhookEventTypePreview)
 		r.Get("/lp/{address}/cash-flow", h.HandleGetLPCashFlow)
 	})
 

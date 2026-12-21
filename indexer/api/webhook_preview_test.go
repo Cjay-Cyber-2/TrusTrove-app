@@ -14,7 +14,7 @@ func TestHandleWebhookEventTypesPreview(t *testing.T) {
 	r, stopRouter := NewRouter(h)
 	t.Cleanup(stopRouter)
 
-	req := httptest.NewRequest(http.MethodGet, "/webhooks/event-types/preview", nil)
+	req := httptest.NewRequest(http.MethodGet, "/webhooks/event-types", nil)
 	rec := httptest.NewRecorder()
 	r.ServeHTTP(rec, req)
 
