@@ -1,17 +1,9 @@
 package api
 
-import (
-	"encoding/json"
-	"net/http"
+import "encoding/json"
+import "net/http"
+import "github.com/go-chi/chi/v5/middleware"
 
-	"github.com/go-chi/chi/v5/middleware"
-)
-
-// FieldError describes one invalid request field.
-type FieldError struct {
-	Field   string `json:"field"`
-	Message string `json:"message"`
-}
 
 // ErrorEnvelope is the versioned problem-details body returned by endpoints
 // that have been migrated to the consistent error format.
@@ -37,4 +29,18 @@ func writeErrorResponse(w http.ResponseWriter, r *http.Request, status int, code
 		RequestID: reqID,
 		Errors:    fieldErrors,
 	})
+}
+type FieldError struct {
+	Field   string `json:"field"`
+	Message string `json:"message"`
+}
+
+type ProblemDetails struct {
+	Type      string       `json:"type"`
+	Title     string       `json:"title"`
+	Status    int          `json:"status"`
+	Code      string       `json:"code"`
+	Message   string       `json:"message"`
+	RequestID string       `json:"requestId"`
+	Errors    []FieldError `json:"errors,omitempty"`
 }

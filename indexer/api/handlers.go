@@ -1,24 +1,23 @@
 package api
 
 import (
-	"context"
 	"encoding/json"
+	"net/http"
+	"context"
 	"errors"
 	"fmt"
 	"log/slog"
-	"net/http"
 	"strings"
 	"sync"
 	"time"
-
 	"trusttrove/indexer/config"
 	"trusttrove/indexer/db"
 	"trusttrove/indexer/soroban"
-
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/stellar/go-stellar-sdk/keypair"
 	"github.com/stellar/go-stellar-sdk/xdr"
 )
+
 
 type APIHandler struct {
 	cfg             *config.Config
@@ -233,4 +232,19 @@ func (h *APIHandler) CheckHealth(ctx context.Context) error {
 		return fmt.Errorf("listener is not healthy")
 	}
 	return nil
+}
+func HandlePreview(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]any{
+		"eventType": "invoice.created",
+		"samplePayload": map[string]any{
+			"invoiceId": "sample-id",
+		},
+	})
+}
+
+func HandlePause(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(map[string]any{"status": "paused"})
 }
